@@ -793,7 +793,7 @@ footer { background: var(--maroon-dark); padding: 1.8rem 3rem; display: flex; ju
         <div class="cta-tag">Sri Lankan parties need you</div>
         <div class="cta-h">Now put this energy<br>to good use.</div>
         <p class="cta-sub">Order Card Kudu — a game for Sri Lankans with no shame.</p>
-        <a href="https://www.cardkudu.com" class="btn-order">ORDER NOW</a>
+        <a href="https://www.cardkudu.com/order.html" class="btn-order">ORDER NOW</a>
       </div>
     </div>
   </section>
@@ -816,8 +816,7 @@ footer { background: var(--maroon-dark); padding: 1.8rem 3rem; display: flex; ju
 <!-- ── SHARE MODAL ── -->
 <div class="share-overlay" id="shareOverlay" onclick="closeShareIfOutside(event)">
   <div class="share-modal">
-    <div class="share-modal-h">SCREENSHOT THIS.</div>
-    <p class="share-modal-sub">Or use one of these. Either way, your people need to see this.</p>
+    <div class="share-modal-h">SCREENSHOT THIS AND SHARE IT ON YOUR STORY</div>
 
     <div class="share-card" id="shareCard">
       <div class="sc-eyebrow">WHAT TYPE OF SRI LANKAN ARE YOU?</div>
@@ -880,8 +879,8 @@ const QUESTIONS = [
     answers: [
       { label: "This government can't even fix the roads", archetype: "government" },
       { label: "I know a shortcut", archetype: "shortcut" },
-      { label: "Fuel prices are the real problem", archetype: "kottu" },
-      { label: "Let's start a group chat for alternate routes", archetype: "minister" }
+      { label: "The more we wait in traffic, the more my fuel burns up", archetype: "kottu" },
+      { label: "Someone needs to coordinate this properly", archetype: "minister" }
     ]
   },
   {
@@ -1358,29 +1357,83 @@ async function shareInstagram() {
       return;
     }
 
-    // No native file-share support (most desktop browsers) — save the
-    // image and copy the caption, then open Instagram to attach it.
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = 'card-kudu-result.png';
-    link.click();
-    URL.revokeObjectURL(link.href);
-    await navigator.clipboard.writeText(caption).catch(() => {});
-
-    igBtn.innerHTML = '<span class="share-opt-icon">✓</span> Image saved, caption copied — opening Instagram…';
-    setTimeout(() => {
-      igBtn.innerHTML = orig;
-      window.open('https://www.instagram.com/', '_blank');
-    }, 1800);
+    // No native file-share support here — try handing the image to
+    // Instagram directly instead of just dumping the user on the feed.
+    await handOffToInstagram(blob, caption, igBtn, orig);
   } catch (e) {
     if (e && e.name === 'AbortError') {
       // User cancelled the native share sheet — just reset the button.
       igBtn.innerHTML = orig;
       return;
     }
+    await handOffToInstagram(shareImageBlob, caption, igBtn, orig);
+  }
+}
+
+/* ══════════════════════════════════════
+   Fallback used when navigator.share() with files isn't available (or
+   didn't actually place the image), which is the situation that used to
+   just open instagram.com's main feed with nothing attached — which is
+   what "opens Instagram but the card doesn't fall onto the story" was.
+   This copies the card image to the system clipboard, then opens
+   Instagram's Story camera directly via its story-share URL scheme.
+   IMPORTANT CAVEAT: Instagram only auto-places a background image when
+   the pasteboard entry uses its private sticker key
+   (com.instagram.sharedSticker.backgroundImage), and browsers have no
+   API to write that — only a native app can. A plain clipboard image
+   (what a website CAN write) makes Instagram show a one-tap "Paste"
+   button on the camera screen instead of placing it automatically. That
+   one extra tap is the most a web page can do here; full auto-placement
+   isn't achievable from a website at all, on iOS or Android.
+══════════════════════════════════════ */
+async function handOffToInstagram(blob, caption, igBtn, orig) {
+  let clipboardOk = false;
+  if (blob && navigator.clipboard && window.ClipboardItem) {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      clipboardOk = true;
+    } catch (e) {
+      clipboardOk = false;
+    }
+  }
+
+  if (clipboardOk) {
+    igBtn.innerHTML = '<span class="share-opt-icon">✓</span> Image copied — opening Instagram, tap Paste on the camera screen…';
+    let leftPage = false;
+    const onHide = () => { leftPage = true; };
+    document.addEventListener('visibilitychange', onHide, { once: true });
+    window.location.href = 'instagram-stories://share?source_application=cardkudu';
+
+    setTimeout(() => {
+      document.removeEventListener('visibilitychange', onHide);
+      igBtn.innerHTML = orig;
+      if (!leftPage) {
+        // The URL scheme didn't go anywhere — Instagram likely isn't
+        // installed. Fall back to download + open the site instead.
+        downloadAndOpenInstagram(blob, caption, igBtn, orig);
+      }
+    }, 1200);
+    return;
+  }
+
+  downloadAndOpenInstagram(blob, caption, igBtn, orig);
+}
+
+function downloadAndOpenInstagram(blob, caption, igBtn, orig) {
+  if (blob) {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'card-kudu-result.png';
+    link.click();
+    URL.revokeObjectURL(link.href);
+  }
+  if (navigator.clipboard) navigator.clipboard.writeText(caption).catch(() => {});
+
+  igBtn.innerHTML = '<span class="share-opt-icon">✓</span> Image saved, caption copied — opening Instagram…';
+  setTimeout(() => {
     igBtn.innerHTML = orig;
     window.open('https://www.instagram.com/', '_blank');
-  }
+  }, 1800);
 }
 
 function shareWhatsApp() {
