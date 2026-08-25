@@ -223,14 +223,34 @@ footer { background: var(--maroon-dark); padding: 1.8rem 3rem; display: flex; ju
   max-width: 580px;
   margin-bottom: 2rem;
 }
+.q-header-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
 .q-counter {
   font-size: 0.65rem;
   font-weight: 700;
   letter-spacing: 3px;
   text-transform: uppercase;
   color: var(--teal);
-  margin-bottom: 0.5rem;
 }
+.q-back {
+  background: none;
+  border: none;
+  padding: 0.15rem 0.3rem;
+  font-family: var(--body);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  color: var(--maroon);
+  cursor: pointer;
+  opacity: 0.7;
+  transition: opacity 0.15s;
+}
+.q-back:hover { opacity: 1; }
+.q-back.hidden { visibility: hidden; }
 .q-progress-row {
   display: flex;
   gap: 4px;
@@ -765,7 +785,10 @@ footer { background: var(--maroon-dark); padding: 1.8rem 3rem; display: flex; ju
   <!-- ── SCREEN 2: QUESTION ── -->
   <section class="screen question-screen" id="screenQuestion">
     <div class="q-header">
-      <div class="q-counter" id="qCounter">QUESTION 1 OF 16</div>
+      <div class="q-header-top">
+        <div class="q-counter" id="qCounter">QUESTION 1 OF 16</div>
+        <button class="q-back" id="qBack" type="button" onclick="goBack()">&larr; Back</button>
+      </div>
       <div class="q-progress-row" id="qPips"></div>
     </div>
     <div class="q-card" id="qCard">
@@ -1171,6 +1194,22 @@ function renderQuestion() {
 
   buildPips();
   updateProgress();
+
+  const backBtn = document.getElementById('qBack');
+  backBtn.classList.toggle('hidden', currentQ === 0);
+}
+
+function goBack() {
+  if (currentQ === 0) return;
+  currentQ--;
+  answers.pop();
+
+  const card = document.getElementById('qCard');
+  card.classList.add('exiting');
+  setTimeout(() => {
+    card.classList.remove('exiting');
+    renderQuestion();
+  }, 260);
 }
 
 function selectAnswer(idx, btn) {
