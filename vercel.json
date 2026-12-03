@@ -1,3 +1,20 @@
 {
-  "cleanUrls": true
+  "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/orderpage",
+      "destination": "/order",
+      "permanent": true
+    },
+    {
+      "source": "/orderpage.html",
+      "destination": "/order",
+      "permanent": true
+    },
+    {
+      "source": "/christmas-drop",
+      "destination": "/christmas",
+      "permanent": true
+    }
+  ]
 }
